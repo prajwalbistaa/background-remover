@@ -1,0 +1,42 @@
+     body {
+        font-family: "Poppins", sans-serif;
+        background-color: #f4f4f4;
+        color: #333;
+        text-align: center;
+      }
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      h1 {
+        font-size: 3rem;
+        margin-bottom: 20px;
+      }
+        p {
+            font-size: 1.2rem;
+            margin-top: 20px;
+        }
+        input[type="file"] {
+            margin-top: 20px;
+            margin-left: 50px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 1rem;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        #resultContainer img{
+            margin-top: 20px;
+            max-width: 20rem;
+            height: auto;
+        }
+        #downloadButton {
+            display: none;
+            margin-top: 20px;
+            margin-left: 45rem;
+        }
