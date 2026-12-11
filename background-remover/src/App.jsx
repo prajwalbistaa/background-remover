@@ -108,7 +108,7 @@ function App() {
       <header className="topbar">
         <a className="brand" href="/" aria-label="BG Remover home">
           <span className="brand-mark"><ImageIcon /></span>
-          <span>BG Remover</span>
+          <span>PixelOut</span>
         </a>
         <span className="topbar-note">A simple image workspace</span>
       </header>
