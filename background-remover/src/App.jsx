@@ -1,122 +1,210 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from "react";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
-
+function UploadIcon() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5" />
+    </svg>
+  );
 }
 
-export default App
+function ImageIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <circle cx="9" cy="10" r="1.5" />
+      <path d="m5 17 4.5-4 3.2 2.7 2.2-2 4.1 3.3" />
+    </svg>
+  );
+}
+
+function DownloadIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 4v11m0 0 4-4m-4 4-4-4M5 18v2h14v-2" />
+    </svg>
+  );
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function App() {
+  const [file, setFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [resultUrl, setResultUrl] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (resultUrl) URL.revokeObjectURL(resultUrl);
+    };
+  }, [resultUrl]);
+
+  function selectFile(nextFile) {
+    if (!nextFile) return;
+    if (!nextFile.type.startsWith("image/")) {
+      setError("Choose an image file to continue.");
+      return;
+    }
+
+    setFile(nextFile);
+    setPreviewUrl(URL.createObjectURL(nextFile));
+    setResultUrl("");
+    setError("");
+  }
+
+  function handleFileChange(event) {
+    selectFile(event.target.files?.[0]);
+    event.target.value = "";
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    selectFile(event.dataTransfer.files?.[0]);
+  }
+
+  async function removeBackground() {
+    if (!file || isProcessing) return;
+
+    setIsProcessing(true);
+    setError("");
+
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const response = await fetch("/remove-bg", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || "The image could not be processed. Try another image.");
+      }
+
+      const imageBlob = await response.blob();
+      setResultUrl(URL.createObjectURL(imageBlob));
+    } catch (requestError) {
+      setError(requestError.message || "Something went wrong. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="BG Remover home">
+          <span className="brand-mark"><ImageIcon /></span>
+          <span>BG Remover</span>
+        </a>
+        <span className="topbar-note">A simple image workspace</span>
+      </header>
+
+      <main className="main-content">
+        <section className="intro">
+          <p className="eyebrow">BACKGROUND REMOVER</p>
+          <h1>Keep the subject.<br /><span>Lose the background.</span></h1>
+          <p className="intro-copy">
+            Add an image and get a clean cutout with a transparent background.
+          </p>
+        </section>
+
+        <section className="workspace" aria-label="Background removal workspace">
+          <label
+            className="dropzone"
+            htmlFor="image-upload"
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={handleDrop}
+          >
+            <input
+              className="visually-hidden"
+              id="image-upload"
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+            />
+            <span className="upload-icon"><UploadIcon /></span>
+            <span className="dropzone-copy">
+              <strong>{file ? "Drop a new image here" : "Drop an image here"}</strong>
+              <span>or <span className="browse-link">browse files</span></span>
+            </span>
+            <span className="file-hint">JPG, PNG, or WEBP</span>
+          </label>
+
+          <div className="preview-grid">
+            <section className="preview-card" aria-label="Original image preview">
+              <div className="preview-title">
+                <span>Original</span>
+                {file && <span className="preview-badge">{formatFileSize(file.size)}</span>}
+              </div>
+              <div className="preview-canvas checkerboard">
+                {previewUrl ? (
+                  <img src={previewUrl} alt="Selected original" />
+                ) : (
+                  <div className="empty-state">
+                    <ImageIcon />
+                    <span>Your image preview</span>
+                  </div>
+                )}
+              </div>
+              {file && <p className="file-name" title={file.name}>{file.name}</p>}
+            </section>
+
+            <section className="preview-card" aria-label="Background removed result">
+              <div className="preview-title">
+                <span>Background removed</span>
+                {resultUrl && <span className="preview-badge success-badge">PNG</span>}
+              </div>
+              <div className="preview-canvas checkerboard">
+                {resultUrl ? (
+                  <img src={resultUrl} alt="Image with its background removed" />
+                ) : (
+                  <div className={`empty-state${isProcessing ? " is-processing" : ""}`}>
+                    {isProcessing ? <span className="spinner" /> : <ImageIcon />}
+                    <span>{isProcessing ? "Removing background…" : "Your cutout will appear here"}</span>
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+
+          {error && <p className="error-message" role="alert">{error}</p>}
+
+          <div className="action-row">
+            <button
+              className="primary-button"
+              type="button"
+              onClick={removeBackground}
+              disabled={!file || isProcessing}
+            >
+              {isProcessing ? "Working…" : "Remove background"}
+            </button>
+            {resultUrl && (
+              <a className="download-button" href={resultUrl} download="background-removed.png">
+                <DownloadIcon />
+                Download PNG
+              </a>
+            )}
+          </div>
+        </section>
+
+        <p className="service-note">Images are processed by this app’s Flask service.</p>
+      </main>
+    </div>
+  );
+}
+
+export default App;
