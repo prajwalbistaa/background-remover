@@ -1,30 +1,63 @@
-from flask import Flask, render_template, request, send_file
-from rembg import remove
+from io import BytesIO
 from pathlib import Path
 
-app = Flask(__name__)
+from flask import Flask, jsonify, request, send_file, send_from_directory
+from rembg import remove
 
-@app.route("/")
+
+PROJECT_DIR = Path(__file__).resolve().parent
+FRONTEND_DIST = (PROJECT_DIR / "background-remover" / "dist").resolve()
+
+app = Flask(__name__, static_folder=None)
+
+
+def send_react_app():
+    if not (FRONTEND_DIST / "index.html").is_file():
+        return (
+            "React frontend is not built yet. Run `npm run build` inside "
+            "the background-remover folder.",
+            503,
+        )
+    return send_from_directory(str(FRONTEND_DIST), "index.html")
+
+
+@app.get("/")
 def home():
-    return render_template("index.html")
+    return send_react_app()
 
-@app.route("/remove-bg", methods=["POST"])
+
+@app.post("/remove-bg")
 def remove_bg():
-    image = request.files["image"]
+    image = request.files.get("image")
+    if image is None or not image.filename:
+        return jsonify(error="Choose an image first."), 400
 
     input_data = image.read()
+    if not input_data:
+        return jsonify(error="The selected image is empty."), 400
 
-    output_data = remove(
-        input_data,
-        providers=["CPUExecutionProvider"],
+    try:
+        output_data = remove(
+            input_data,
+            providers=["CPUExecutionProvider"],
+        )
+    except Exception:
+        app.logger.exception("Background removal failed")
+        return jsonify(error="The image could not be processed. Try another image."), 422
+
+    return send_file(
+        BytesIO(output_data),
+        mimetype="image/png",
+        download_name="background-removed.png",
     )
 
-    output_path = "output.png"
 
-    with open(output_path, "wb") as f:
-        f.write(output_data)
-
-    return send_file(output_path, mimetype="image/png")
+@app.get("/<path:path>")
+def frontend_assets(path):
+    requested_path = (FRONTEND_DIST / path).resolve()
+    if requested_path.is_relative_to(FRONTEND_DIST) and requested_path.is_file():
+        return send_from_directory(str(FRONTEND_DIST), path)
+    return send_react_app()
 
 
 if __name__ == "__main__":
