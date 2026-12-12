@@ -1,11 +1,15 @@
+import sys
 from io import BytesIO
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_file, send_from_directory
-from remove_bg_function import process_image
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
+FRONTEND_SOURCE = PROJECT_DIR / "background-remover"
+sys.path.insert(0, str(FRONTEND_SOURCE))
+from remove_bg_function import process_image  # noqa: E402
+
 FRONTEND_DIST = (PROJECT_DIR / "background-remover" / "dist").resolve()
 
 app = Flask(__name__, static_folder=None)
