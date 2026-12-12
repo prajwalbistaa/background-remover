@@ -39,7 +39,7 @@ Open `http://127.0.0.1:5000`. Flask serves the production React build from `back
 
 ## Deploy to Vercel
 
-Set Vercel's **Root Directory** to the repository root (`.`). The root `vercel.json` builds the Vite app from `background-remover` and deploys the Python function from `api/`. The root directory is a Vercel project setting, so change it once in Project Settings if it currently points to `background-remover`.
+Set Vercel's **Root Directory** to `background-remover`. The app, Python function, dependencies, and `vercel.json` all live in that folder. The config installs from its `package-lock.json` with `npm ci`, then runs the frontend build.
 
 The `/remove-bg` request is rewritten to the Python function. It uses the lightweight `u2netp` CPU model and caches model files in temporary storage between warm invocations. The first request on a fresh function can take longer while the model downloads. Large images are resized and compressed in the browser to fit Vercel's function upload limit; the processed PNG is kept below the function response limit.
 
