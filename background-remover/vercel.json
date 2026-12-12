@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/remove_bg.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/**,dist/**,src/**,public/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/remove-bg",
+      "destination": "/api/remove_bg"
+    }
+  ]
+}
