@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm --prefix background-remover ci",
-  "buildCommand": "npm --prefix background-remover run build",
+  "installCommand": "cd background-remover && npm ci",
+  "buildCommand": "cd background-remover && npm run build",
   "outputDirectory": "background-remover/dist",
   "functions": {
     "api/remove_bg.py": {
