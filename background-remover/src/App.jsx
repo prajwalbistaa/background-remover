@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Analytics } from "@vercel/analytics/react";
 import "./App.css";
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
@@ -282,6 +283,7 @@ function App() {
 
         <p className="service-note">Large images are optimized automatically before processing.</p>
       </main>
+      <Analytics />
     </div>
   );
 }
