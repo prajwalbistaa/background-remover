@@ -2,7 +2,7 @@ from io import BytesIO
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_file, send_from_directory
-from rembg import remove
+from remove_bg_function import process_image
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -37,10 +37,7 @@ def remove_bg():
         return jsonify(error="The selected image is empty."), 400
 
     try:
-        output_data = remove(
-            input_data,
-            providers=["CPUExecutionProvider"],
-        )
+        output_data = process_image(input_data)
     except Exception:
         app.logger.exception("Background removal failed")
         return jsonify(error="The image could not be processed. Try another image."), 422
