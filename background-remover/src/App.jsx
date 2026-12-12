@@ -1,6 +1,72 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+const MAX_IMAGE_DIMENSION = 1800;
+
+function canvasToWebp(canvas, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error("This image could not be prepared for upload."));
+          return;
+        }
+        if (blob.type !== "image/webp") {
+          reject(new Error("Your browser could not optimize this image. Try a JPG, PNG, or WEBP file."));
+          return;
+        }
+        resolve(blob);
+      },
+      "image/webp",
+      quality,
+    );
+  });
+}
+
+async function prepareUpload(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const longestSide = Math.max(bitmap.width, bitmap.height);
+    if (file.size <= 3.7 * 1024 * 1024 && longestSide <= MAX_IMAGE_DIMENSION) {
+      return file;
+    }
+
+    let scale = Math.min(1, MAX_IMAGE_DIMENSION / longestSide);
+    let width = Math.max(1, Math.round(bitmap.width * scale));
+    let height = Math.max(1, Math.round(bitmap.height * scale));
+    let canvas = document.createElement("canvas");
+    let context = canvas.getContext("2d");
+    if (!context) throw new Error("This image could not be prepared for upload.");
+
+    let quality = 0.9;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      canvas.width = width;
+      canvas.height = height;
+      context = canvas.getContext("2d");
+      context.drawImage(bitmap, 0, 0, width, height);
+
+      const blob = await canvasToWebp(canvas, quality);
+      if (blob.size <= MAX_UPLOAD_BYTES) {
+        const filename = file.name.replace(/\.[^.]+$/, "") || "image";
+        return new File([blob], `${filename}.webp`, { type: "image/webp" });
+      }
+
+      if (quality > 0.65) {
+        quality -= 0.1;
+      } else {
+        width = Math.max(1, Math.round(width * 0.8));
+        height = Math.max(1, Math.round(height * 0.8));
+        quality = 0.9;
+      }
+    }
+
+    throw new Error("This image is too large to process. Try a smaller image.");
+  } finally {
+    bitmap.close();
+  }
+}
+
 function UploadIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -15,6 +81,15 @@ function ImageIcon() {
       <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
       <circle cx="9" cy="10" r="1.5" />
       <path d="m5 17 4.5-4 3.2 2.7 2.2-2 4.1 3.3" />
+    </svg>
+  );
+}
+
+function EraserIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m7.5 5.5 11 11a2 2 0 0 1 0 2.8l-.2.2H9.8L4 13.7a2 2 0 0 1 0-2.8l3.5-5.4Z" />
+      <path d="m7.1 15.1 5.7-5.7M9.8 19.5h9" />
     </svg>
   );
 }
@@ -81,8 +156,9 @@ function App() {
     setError("");
 
     try {
+      const uploadFile = await prepareUpload(file);
       const formData = new FormData();
-      formData.append("image", file);
+      formData.append("image", uploadFile);
 
       const response = await fetch("/remove-bg", {
         method: "POST",
@@ -90,8 +166,11 @@ function App() {
       });
 
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.error || "The image could not be processed. Try another image.");
+        const body = await response.json().catch(() => null);
+        const fallback = response.status === 413
+          ? "This image is too large for the server to process. Try a smaller image."
+          : "The image could not be processed. Try another image.";
+        throw new Error(body?.error || fallback);
       }
 
       const imageBlob = await response.blob();
@@ -106,8 +185,8 @@ function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="BG Remover home">
-          <span className="brand-mark"><ImageIcon /></span>
+        <a className="brand" href="/" aria-label="PixelOut home">
+          <span className="brand-mark"><EraserIcon /></span>
           <span>PixelOut</span>
         </a>
         <span className="topbar-note">A simple image workspace</span>
@@ -201,7 +280,7 @@ function App() {
           </div>
         </section>
 
-        <p className="service-note">Images are processed by this app’s Flask service.</p>
+        <p className="service-note">Large images are optimized automatically before processing.</p>
       </main>
     </div>
   );
